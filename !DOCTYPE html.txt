@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Wheellegit Dice 🎲</title>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:system-ui;
+  color:white;
+  overflow:hidden;
+  transition:0.5s;
+}
+
+body.dark{background:radial-gradient(circle at top,#0b1220,#05060a);}
+body.blue{background:radial-gradient(circle at top,#0a1a3a,#020617);}
+body.orange{background:radial-gradient(circle at top,#3a1a05,#120703);}
+
+.glow{
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(circle at 20% 20%,rgba(99,102,241,.25),transparent 45%),
+    radial-gradient(circle at 80% 70%,rgba(168,85,247,.2),transparent 50%);
+  filter:blur(80px);
+}
+
+.app{
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  z-index:2;
+}
+
+.card{
+  width:380px;
+  padding:20px;
+  border-radius:18px;
+  background:rgba(255,255,255,0.06);
+  backdrop-filter:blur(16px);
+  text-align:center;
+  border:1px solid rgba(255,255,255,0.08);
+  position:relative;
+  z-index:2;
+}
+
+#diceArea{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+  min-height:70px;
+  margin:15px 0;
+}
+
+.dice{
+  width:55px;
+  height:55px;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  font-size:10px;
+  opacity:0;
+  transform:scale(.4);
+  transition:.65s cubic-bezier(.2,1.4,.2,1);
+}
+
+.dice.show{
+  opacity:1;
+  transform:scale(1) rotateX(720deg) rotateY(720deg);
+}
+
+.red{background:#ff4d4d;}
+.orange{background:#ff9f1a;}
+.yellow{background:#ffd500;}
+.green{background:#2ee59d;}
+.blue{background:#3b82f6;}
+.purple{background:#a855f7;}
+
+button,select{
+  padding:10px;
+  margin:6px;
+  border:none;
+  border-radius:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+button{background:#6366f1;color:white;}
+
+.overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  background:rgba(0,0,0,.35);
+  opacity:0;
+  pointer-events:none;
+  transition:.25s;
+  z-index:5;
+}
+
+.overlay.show{opacity:1}
+
+.shake{animation:shake .75s;}
+
+@keyframes shake{
+  0%{transform:translate(0)}
+  25%{transform:translate(-6px,3px)}
+  50%{transform:translate(6px,-3px)}
+  75%{transform:translate(-4px,2px)}
+  100%{transform:translate(0)}
+}
+
+/* 🐱🐶 FLOATING ANIMALS LAYER */
+#animals{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+}
+
+.animal{
+  position:absolute;
+  font-size:28px;
+  opacity:0.85;
+  animation:float linear infinite;
+}
+
+@keyframes float{
+  from{
+    transform:translateY(110vh) translateX(0);
+  }
+  to{
+    transform:translateY(-20vh) translateX(80px);
+  }
+}
+</style>
+</head>
+
+<body class="dark">
+
+<div class="glow"></div>
+
+<!-- 🐶🐱 ANIMALS CANVAS -->
+<div id="animals"></div>
+
+<div class="app">
+  <div class="card">
+
+    <h2>Wheellegit Dice 🎲</h2>
+
+    <select onchange="setTheme(this.value)">
+      <option value="dark">Dark</option>
+      <option value="blue">Blue</option>
+      <option value="orange">Orange</option>
+    </select>
+
+    <br>
+
+    <select id="count">
+      <option>1</option><option>2</option>
+      <option selected>3</option>
+      <option>4</option><option>5</option><option>6</option>
+    </select>
+
+    <div id="diceArea"></div>
+
+    <button onclick="roll()">Roll Again 🔊</button>
+    <button onclick="mega()">Mega Roll ⚡</button>
+
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <h2 id="msg">Loading...</h2>
+</div>
+
+<script>
+const colors=["red","orange","yellow","green","blue","purple"];
+
+/* 🐶🐱 CREATE ANIMALS */
+const animalIcons=["🐶","🐱"];
+const animalsContainer=document.getElementById("animals");
+
+function spawnAnimals(){
+  for(let i=0;i<18;i++){
+    const a=document.createElement("div");
+    a.className="animal";
+    a.textContent=animalIcons[Math.floor(Math.random()*animalIcons.length)];
+
+    a.style.left=Math.random()*100+"vw";
+    a.style.animationDuration=(6+Math.random()*8)+"s";
+    a.style.fontSize=(18+Math.random()*22)+"px";
+    a.style.opacity=0.3+Math.random()*0.7;
+
+    animalsContainer.appendChild(a);
+
+    setTimeout(()=>a.remove(),15000);
+  }
+}
+setInterval(spawnAnimals,2000);
+spawnAnimals();
+
+/* THEME */
+function setTheme(t){
+  document.body.className=t;
+}
+
+/* SOUND */
+let ctx;
+
+function audio(){
+  if(!ctx){
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return ctx;
+}
+
+function playDiceSound(i){
+  const c=audio();
+  const o=c.createOscillator();
+  const g=c.createGain();
+
+  o.type="sine";
+  o.frequency.value=240+i*55;
+
+  g.gain.setValueAtTime(0.25,c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.14);
+
+  o.connect(g);
+  g.connect(c.destination);
+
+  o.start();
+  o.stop(c.currentTime+0.14);
+}
+
+/* FAKE SERVER */
+function fakeServer(count,delay){
+  return new Promise(res=>{
+    setTimeout(()=>{
+      const out=[];
+      for(let i=0;i<count;i++){
+        out.push(colors[Math.floor(Math.random()*colors.length)]);
+      }
+      res(out);
+    },delay+Math.random()*500);
+  });
+}
+
+/* RENDER */
+function render(list,speed=170){
+  const area=document.getElementById("diceArea");
+  area.innerHTML="";
+
+  list.forEach((c,i)=>{
+    const d=document.createElement("div");
+    d.className="dice "+c;
+    d.textContent=c;
+
+    area.appendChild(d);
+
+    setTimeout(()=>{
+      d.classList.add("show");
+      playDiceSound(i);
+    },i*speed);
+  });
+}
+
+/* UI */
+function show(t){
+  document.getElementById("msg").textContent=t;
+  document.getElementById("overlay").classList.add("show");
+}
+
+/* ROLL */
+async function roll(){
+  show("Rolling...");
+  const count=+document.getElementById("count").value;
+
+  const res=await fakeServer(count,900);
+
+  setTimeout(()=>{
+    document.getElementById("overlay").classList.remove("show");
+    render(res,150);
+  },250);
+}
+
+/* MEGA */
+async function mega(){
+  document.body.classList.add("shake");
+  setTimeout(()=>document.body.classList.remove("shake"),750);
+
+  show("MEGA ROLL ⚡");
+
+  const count=+document.getElementById("count").value;
+
+  const res=await fakeServer(count,2600);
+
+  setTimeout(()=>{
+    document.getElementById("overlay").classList.remove("show");
+    render(res,320);
+    confetti({particleCount:120,spread:90,origin:{y:0.6}});
+  },300);
+}
+</script>
+
+</body>
+</html>
